@@ -6,11 +6,11 @@ import csv
 import json
 from pathlib import Path
 
-def main():
+def main(argv=()):
     parser = argparse.ArgumentParser(description='Run the six visual similarity experiments.')
     parser.add_argument('--overwrite', action='store_true',
                         help='Allow existing experiment output directories to be reused')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     project = Path(__file__).resolve().parent
     jobs = [('baseline',[])]
     jobs += [(f'margin_{m}',['--margin',str(m)]) for m in (0.1,0.5)]
@@ -42,4 +42,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1:])

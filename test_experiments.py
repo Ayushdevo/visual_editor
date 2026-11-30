@@ -1,5 +1,4 @@
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,7 +13,6 @@ class ExperimentOutputTests(unittest.TestCase):
             project = Path(directory)
             (project / 'runs' / 'dim_64').mkdir(parents=True)
             with patch.object(experiments, '__file__', str(project / 'experiments.py')), \
-                 patch.object(sys, 'argv', ['experiments.py']), \
                  patch.object(experiments.subprocess, 'run') as run:
                 with self.assertRaises(SystemExit) as error:
                     experiments.main()
@@ -35,9 +33,8 @@ class ExperimentOutputTests(unittest.TestCase):
                 (output / 'results.json').write_text(json.dumps(result))
 
             with patch.object(experiments, '__file__', str(project / 'experiments.py')), \
-                 patch.object(sys, 'argv', ['experiments.py', '--overwrite']), \
                  patch.object(experiments.subprocess, 'run', side_effect=fake_run) as run:
-                experiments.main()
+                experiments.main(['--overwrite'])
                 self.assertEqual(run.call_count, 6)
                 for call in run.call_args_list:
                     command = call.args[0]
