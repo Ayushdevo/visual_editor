@@ -4,6 +4,7 @@ import subprocess
 import sys
 import csv
 import json
+import tempfile
 from pathlib import Path
 
 def main(argv=()):
@@ -40,8 +41,19 @@ def main(argv=()):
         rows.append({'run':name,'lr':c['lr'],'batch_size':r['batch_size'],'margin':c['margin'],
                      'dim':c['dim'],'mining':c['mining'],'optimizer':c['optimizer'],
                      'val_triplet_accuracy':r['val_triplet_accuracy'],**r['test']})
-    with summary.open('w', newline='') as f:
-        writer = csv.DictWriter(f,fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode='w', encoding='utf-8', newline='', dir=summary.parent, delete=False
+        ) as handle:
+            temporary = Path(handle.name)
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        temporary.replace(summary)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 if __name__ == '__main__':
