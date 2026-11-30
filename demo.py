@@ -26,7 +26,14 @@ def main():
         image = ImageOps.exif_transpose(image).convert('RGB').resize((32, 32))
         z = model(transform()(image).unsqueeze(0)).numpy()
         ids,d = index.search(z,5)
-        return [(images[j],f"{classes[labels[j]]} | cosine={1-dist/2:.4f} | L2={np.sqrt(dist):.4f}") for j,dist in zip(ids[0],d[0])]
+        query = z[0].astype(np.float64)
+        matches = index.gallery[ids[0]]
+        norms = np.linalg.norm(matches, axis=1) * np.linalg.norm(query)
+        cosine = np.divide(matches @ query, norms, out=np.zeros(len(matches)), where=norms > 0)
+        return [
+            (images[j], f"{classes[labels[j]]} | cosine={sim:.4f} | L2={np.sqrt(dist):.4f}")
+            for j, dist, sim in zip(ids[0], d[0], cosine)
+        ]
     with gr.Blocks() as demo:
         gr.Markdown('# Visual similarity search\nRandom-initialization ResNet-18 trained with triplet learning. Upload an image to search the CIFAR-100 test gallery.')
         q = gr.Image(type='pil',label='Query image')
