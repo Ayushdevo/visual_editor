@@ -464,6 +464,16 @@ CPU training is supported but substantially slower.
 
 ---
 
+### Run the ablation suite
+
+```powershell
+python experiments.py
+```
+
+The suite launches six 30-epoch jobs and refuses to reuse existing experiment output directories. Back up any results you want to keep before explicitly allowing reuse with `python experiments.py --overwrite`.
+
+---
+
 ## 12. Run the Saved Model
 
 The best trained checkpoint is available at:

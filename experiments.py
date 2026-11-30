@@ -1,4 +1,5 @@
 """Six distinct >=30-epoch configurations: baseline plus controlled ablations."""
+import argparse
 import subprocess
 import sys
 import csv
@@ -6,6 +7,10 @@ import json
 from pathlib import Path
 
 def main():
+    parser = argparse.ArgumentParser(description='Run the six visual similarity experiments.')
+    parser.add_argument('--overwrite', action='store_true',
+                        help='Allow existing experiment output directories to be reused')
+    args = parser.parse_args()
     project = Path(__file__).resolve().parent
     jobs = [('baseline',[])]
     jobs += [(f'margin_{m}',['--margin',str(m)]) for m in (0.1,0.5)]
@@ -13,6 +18,14 @@ def main():
     jobs += [('random',['--mining','random'])]
     # 0.3/128/hard is reused from baseline, avoiding redundant runs.
     # Six distinct jobs cover all requested ablation values.
+    existing = [project / 'runs' / name for name, _ in jobs
+                if (project / 'runs' / name).exists()]
+    summary = project / 'runs' / 'results.csv'
+    if summary.exists():
+        existing.append(summary)
+    if existing and not args.overwrite:
+        parser.error('Experiment output already exists: ' + ', '.join(str(p) for p in existing)
+                     + '. Use --overwrite to reuse these directories.')
     for name,flags in jobs:
         subprocess.run([sys.executable, str(project / 'train.py'), '--epochs', '30',
                         '--out', str(project / 'runs' / name)] + flags,
