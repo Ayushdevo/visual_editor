@@ -3,6 +3,7 @@ import argparse
 import numpy as np
 import torch
 import gradio as gr
+from PIL import ImageOps
 from model import EmbeddingModel
 from data import transform
 from retrieval import L2Index
@@ -22,7 +23,7 @@ def main():
     def search(image):
         if image is None:
             return []
-        image = image.convert('RGB').resize((32,32))
+        image = ImageOps.exif_transpose(image).convert('RGB').resize((32, 32))
         z = model(transform()(image).unsqueeze(0)).numpy()
         ids,d = index.search(z,5)
         return [(images[j],f"{classes[labels[j]]} | cosine={1-dist/2:.4f} | L2={np.sqrt(dist):.4f}") for j,dist in zip(ids[0],d[0])]
