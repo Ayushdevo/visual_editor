@@ -470,7 +470,7 @@ CPU training is supported but substantially slower.
 python experiments.py
 ```
 
-The suite launches six 30-epoch jobs with the documented learning rate of 0.0001 and refuses to reuse existing experiment output directories. Back up any results you want to keep before explicitly allowing reuse with `python experiments.py --overwrite`.
+The suite launches six 30-epoch jobs with the documented learning rate of 0.0001 and refuses to reuse existing experiment output directories. Back up any results you want to keep before explicitly allowing reuse with `python experiments.py --overwrite`. Use `python experiments.py --out-root runs/second-sweep` to keep a separate set of results.
 
 ---
 
