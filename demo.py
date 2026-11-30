@@ -19,6 +19,12 @@ def main():
         images = gallery['images']
         labels = gallery['labels']
         classes = gallery['classes']
+    if index.gallery.shape[1] != ck['dim']:
+        p.error('Gallery embedding size differs from the checkpoint')
+    if labels.shape != (len(index.gallery),) or len(images) != len(index.gallery):
+        p.error('Gallery images, labels and embeddings must have the same length')
+    if classes.ndim != 1 or labels.dtype.kind not in 'iu' or (labels < 0).any() or (labels >= len(classes)).any():
+        p.error('Gallery labels must be valid class IDs')
     @torch.no_grad()
     def search(image):
         if image is None:
