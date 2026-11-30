@@ -39,6 +39,9 @@ class ExperimentOutputTests(unittest.TestCase):
                  patch.object(experiments.subprocess, 'run', side_effect=fake_run) as run:
                 experiments.main()
                 self.assertEqual(run.call_count, 6)
+                for call in run.call_args_list:
+                    command = call.args[0]
+                    self.assertEqual(command[command.index('--lr') + 1], '0.0001')
             self.assertEqual(len((project / 'runs' / 'results.csv').read_text().splitlines()), 7)
 
 

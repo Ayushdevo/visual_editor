@@ -27,7 +27,7 @@ def main():
         parser.error('Experiment output already exists: ' + ', '.join(str(p) for p in existing)
                      + '. Use --overwrite to reuse these directories.')
     for name,flags in jobs:
-        subprocess.run([sys.executable, str(project / 'train.py'), '--epochs', '30',
+        subprocess.run([sys.executable, str(project / 'train.py'), '--epochs', '30', '--lr', '0.0001',
                         '--out', str(project / 'runs' / name)] + flags,
                        check=True, cwd=project)
     rows = []
