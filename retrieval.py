@@ -10,6 +10,7 @@ class L2Index:
             raise ValueError('Gallery must be a nonempty embedding matrix')
         if not np.isfinite(self.gallery).all():
             raise ValueError('Gallery embeddings must be finite')
+        self.gallery.setflags(write=False)
     def distances(self, queries):
         q = np.atleast_2d(queries)
         if np.iscomplexobj(q):
