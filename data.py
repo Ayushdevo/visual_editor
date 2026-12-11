@@ -52,6 +52,10 @@ class PKSampler(Sampler):
         if any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, np.integer))
                for v in (p, k)):
             raise ValueError('p and k must be integers')
+        if (isinstance(seed, (bool, np.bool_))
+                or not isinstance(seed, (int, np.integer)) or seed < 0):
+            raise ValueError('seed must be a nonnegative integer')
+        seed = int(seed)
         targets = np.asarray(targets)
         if targets.ndim != 1 or not len(targets):
             raise ValueError('targets must be a nonempty one-dimensional sequence')
