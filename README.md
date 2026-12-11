@@ -660,3 +660,5 @@ Indian Institute of Technology Guwahati
 - Full ablation suite: Incomplete
 
 All reported evaluation metrics are taken from actual training and evaluation outputs.
+
+Training refuses to reuse a nonempty output directory by default. Choose a new `--out` path or pass `--overwrite` to intentionally replace run artifacts. The experiment runner forwards its own `--overwrite` flag to training.

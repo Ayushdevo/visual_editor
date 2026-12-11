@@ -32,7 +32,7 @@ def main(argv=()):
                      + '. Use --overwrite to reuse these directories.')
     for name,flags in jobs:
         subprocess.run([sys.executable, str(project / 'train.py'), '--epochs', '30', '--lr', '0.0001',
-                        '--out', str(output_root / name)] + flags,
+                        '--out', str(output_root / name)] + flags + (['--overwrite'] if args.overwrite else []),
                        check=True, cwd=project)
     rows = []
     for name,_ in jobs:

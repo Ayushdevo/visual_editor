@@ -14,6 +14,8 @@ from eval import embed, evaluate, triplet_accuracy
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument('--overwrite', action='store_true',
+                   help='Allow reuse of an existing nonempty run directory')
     p.add_argument('--root',default='data')
     p.add_argument('--out',default='runs/baseline')
     p.add_argument('--epochs',type=int,default=30)
@@ -51,8 +53,11 @@ def main():
                   args.eps, args.momentum, args.weight_decay)
     except ValueError as exc:
         p.error(str(exc))
+    out = Path(args.out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())) and not args.overwrite:
+        p.error('Output directory is not empty; use --overwrite to reuse it')
     seed_all(args.seed)
-    out = Path(args.out); out.mkdir(parents=True,exist_ok=True)
+    out.mkdir(parents=True,exist_ok=True)
     (out/'config.json').write_text(json.dumps(vars(args),indent=2))
     (train,val,test),classes = load(args.root,args.seed)
     np.savez(out/'split_ids.npz',train=train.ids,val=val.ids,test=test.ids)
