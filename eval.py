@@ -6,6 +6,10 @@ from retrieval import L2Index
 
 @torch.no_grad()
 def embed(model, dataset, device, batch_size=256):
+    if (isinstance(batch_size, (bool, np.bool_))
+            or not isinstance(batch_size, (int, np.integer)) or batch_size < 1):
+        raise ValueError('batch_size must be a positive integer')
+    batch_size = int(batch_size)
     if len(dataset) == 0:
         raise ValueError('Cannot embed an empty dataset')
     was_training = model.training
