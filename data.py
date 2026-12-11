@@ -14,7 +14,7 @@ def transform(train=False):
 
 class Images(Dataset):
     def __init__(self, images, labels, ids, train=False):
-        self.images, self.labels = images, np.asarray(labels)
+        self.images, self.labels = images, np.array(labels, copy=True)
         raw_ids = np.asarray(ids)
         if raw_ids.ndim != 1 or (raw_ids.size and raw_ids.dtype.kind not in 'iu'):
             raise ValueError('ids must be a one-dimensional integer sequence')
