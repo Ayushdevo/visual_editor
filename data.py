@@ -59,6 +59,9 @@ class PKSampler(Sampler):
         targets = np.asarray(targets)
         if targets.ndim != 1 or not len(targets):
             raise ValueError('targets must be a nonempty one-dimensional sequence')
+        if (np.iscomplexobj(targets)
+                or (np.issubdtype(targets.dtype, np.inexact) and not np.isfinite(targets).all())):
+            raise ValueError('Numeric sampler labels must be finite and real')
         self.groups = [np.flatnonzero(targets==c) for c in np.unique(targets)]
         self.p,self.k,self.seed,self.epoch = p,k,seed,0
         if p < 2 or p > len(self.groups) or k < 2 or any(len(g)<k for g in self.groups):
