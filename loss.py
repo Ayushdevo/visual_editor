@@ -17,6 +17,8 @@ def triplet_loss(z, labels, margin=0.3, mining='hard'):
         raise ValueError('Labels must be finite real values')
     # Explicit differences keep the diagonal at exactly zero.
     d = ((z[:, None] - z[None, :]).square().sum(-1) + 1e-12).sqrt()
+    if not torch.isfinite(d).all():
+        raise ValueError('Triplet distances exceed floating-point range')
     same = labels[:, None].eq(labels[None, :])
     positive = same & ~torch.eye(len(z), dtype=torch.bool, device=z.device)
     negative = ~same
