@@ -34,6 +34,8 @@ class Optimizer:
         # Preflight all gradients before mutating any parameters or state.
         if any(p.grad is not None and p.grad.is_sparse for p in self.params):
             raise ValueError('Sparse gradients are not supported')
+        if any(p.grad is not None and not torch.isfinite(p.grad).all() for p in self.params):
+            raise ValueError('Gradients must be finite')
         for i, p in enumerate(self.params):
             if p.grad is None:
                 continue
