@@ -31,6 +31,8 @@ def _metric_inputs(z, y):
         raise ValueError('Metrics require one-dimensional labels aligned with samples')
     if np.issubdtype(y.dtype, np.inexact) and not np.isfinite(y).all():
         raise ValueError('Numeric labels must be finite')
+    if z.dtype.kind not in 'iufc':
+        raise ValueError('Embedding samples must be numeric')
     if np.iscomplexobj(z):
         raise ValueError('Embedding samples must be real')
     if not np.isfinite(z).all():
