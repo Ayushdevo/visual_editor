@@ -8,12 +8,16 @@ from retrieval import L2Index
 def embed(model, dataset, device, batch_size=256):
     if len(dataset) == 0:
         raise ValueError('Cannot embed an empty dataset')
-    model.eval()
-    zs,ys = [],[]
-    for x,y in DataLoader(dataset,batch_size=batch_size,shuffle=False):
-        zs.append(model(x.to(device)).cpu().numpy())
-        ys.append(y.numpy())
-    return np.concatenate(zs),np.concatenate(ys)
+    was_training = model.training
+    try:
+        model.eval()
+        zs,ys = [],[]
+        for x,y in DataLoader(dataset,batch_size=batch_size,shuffle=False):
+            zs.append(model(x.to(device)).cpu().numpy())
+            ys.append(y.numpy())
+        return np.concatenate(zs),np.concatenate(ys)
+    finally:
+        model.train(was_training)
 
 def _metric_inputs(z, y):
     z, y = np.asarray(z), np.asarray(y)
