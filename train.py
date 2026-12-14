@@ -11,6 +11,7 @@ from data import load, PKSampler, seed_all
 from loss import triplet_loss
 from optimizers import Optimizer
 from eval import embed, evaluate, triplet_accuracy
+from gallery_artifacts import save_gallery
 
 def main():
     p = argparse.ArgumentParser()
@@ -91,7 +92,8 @@ def main():
     checkpoint = torch.load(out/'best.pt',map_location=args.device,weights_only=True)
     model.load_state_dict(checkpoint['model'])
     z,y = embed(model,test,args.device)
-    np.savez(out/'gallery.npz',embeddings=z,labels=y,images=test.images[test.ids],classes=np.array(classes))
+    save_gallery(out/'gallery.npz', out/'best.pt', embeddings=z, labels=y,
+                 images=test.images[test.ids], classes=classes)
     vz,vy = embed(model,val,args.device)
     result = {'config':vars(args),'batch_size':args.p*args.k,
               'best_epoch':checkpoint['epoch'],'val_triplet_accuracy':triplet_accuracy(vz,vy,args.seed),

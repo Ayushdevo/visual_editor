@@ -1,5 +1,6 @@
 """Upload a query and return five exact-L2 matches from the test gallery."""
 import argparse
+from pathlib import Path
 import numpy as np
 import torch
 import gradio as gr
@@ -7,18 +8,23 @@ from PIL import ImageOps
 from model import EmbeddingModel
 from data import transform
 from retrieval import L2Index
+from gallery_artifacts import load_gallery
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--run',default='runs/baseline')
     a = p.parse_args()
-    ck = torch.load(a.run+'/best.pt',map_location='cpu',weights_only=True)
+    run = Path(a.run)
+    checkpoint = run / 'best.pt'
+    ck = torch.load(checkpoint, map_location='cpu', weights_only=True)
+    try:
+        embeddings, labels, images, classes = load_gallery(
+            run / 'gallery.npz', checkpoint, expected_classes=ck.get('classes'),
+        )
+        index = L2Index(embeddings)
+    except (OSError, KeyError, ValueError) as exc:
+        p.error(str(exc))
     model = EmbeddingModel(ck['dim']); model.load_state_dict(ck['model']); model.eval()
-    with np.load(a.run + '/gallery.npz', allow_pickle=False) as gallery:
-        index = L2Index(gallery['embeddings'])
-        images = gallery['images']
-        labels = gallery['labels']
-        classes = gallery['classes']
     if index.gallery.shape[1] != ck['dim']:
         p.error('Gallery embedding size differs from the checkpoint')
     if labels.shape != (len(index.gallery),) or len(images) != len(index.gallery):

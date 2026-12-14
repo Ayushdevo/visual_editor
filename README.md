@@ -528,7 +528,7 @@ runs/
 | gallery.npz   | Image embeddings, labels, and gallery images |
 | results.json  | Final evaluation results                     |
 
-The checkpoint and gallery should be preserved together for the demonstration.
+Keep `best.pt` and `gallery.npz` from the same run. New galleries record the checkpoint fingerprint, and the demo refuses a mismatched pair even if the embedding sizes agree. Legacy galleries still load with a warning because their checkpoint match cannot be verified.
 
 Dataset files, virtual environments, and generated checkpoints are not necessarily included in the source repository.
 
