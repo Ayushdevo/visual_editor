@@ -1,5 +1,7 @@
 """Write retrieval galleries bound to the exact checkpoint that embedded them."""
 import hashlib
+import os
+import tempfile
 from pathlib import Path
 import warnings
 
@@ -30,8 +32,20 @@ def _validate_gallery(embeddings, labels, images, classes):
 
 def save_gallery(path, checkpoint, *, embeddings, labels, images, classes):
     embeddings, labels, images, classes = _validate_gallery(embeddings, labels, images, classes)
-    np.savez(path, embeddings=embeddings, labels=labels, images=images,
-             classes=classes, checkpoint_sha256=checkpoint_fingerprint(checkpoint))
+    target = Path(path)
+    if target.suffix != ".npz":
+        target = target.with_name(target.name + ".npz")
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="wb", dir=target.parent,
+                                         prefix=f".{target.name}.", delete=False) as stream:
+            staged = Path(stream.name)
+            np.savez(stream, embeddings=embeddings, labels=labels, images=images,
+                     classes=classes, checkpoint_sha256=checkpoint_fingerprint(checkpoint))
+        os.replace(staged, target)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
 
 def load_gallery(path, checkpoint, *, expected_classes=None):
