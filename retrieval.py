@@ -3,19 +3,26 @@ import numpy as np
 
 class L2Index:
     def __init__(self, embeddings):
-        if np.iscomplexobj(embeddings):
+        values = np.asarray(embeddings)
+        if np.iscomplexobj(values):
             raise ValueError("Gallery embeddings must be real")
-        self.gallery = np.array(embeddings,dtype=np.float64,copy=True)
+        if values.dtype.kind not in "iuf":
+            raise ValueError("Gallery embeddings must be numeric")
+        self.gallery = np.array(values,dtype=np.float64,copy=True)
         if self.gallery.ndim != 2 or 0 in self.gallery.shape:
             raise ValueError('Gallery must be a nonempty embedding matrix')
         if not np.isfinite(self.gallery).all():
             raise ValueError('Gallery embeddings must be finite')
         self.gallery.setflags(write=False)
     def distances(self, queries):
-        q = np.atleast_2d(queries)
+        q = np.asarray(queries)
         if np.iscomplexobj(q):
             raise ValueError("Query embeddings must be real")
-        q = q.astype(np.float64)
+        if q.dtype.kind not in "iuf":
+            raise ValueError("Query embeddings must be numeric")
+        if q.ndim not in (1, 2):
+            raise ValueError("Query matrix dimension must match gallery embeddings")
+        q = np.atleast_2d(q).astype(np.float64)
         if q.ndim != 2 or q.shape[1] != self.gallery.shape[1]:
             raise ValueError('Query matrix dimension must match gallery embeddings')
         if not np.isfinite(q).all():
