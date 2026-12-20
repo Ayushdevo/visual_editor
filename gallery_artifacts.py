@@ -14,9 +14,24 @@ def checkpoint_fingerprint(path):
     return digest.hexdigest()
 
 
+def _validate_gallery(embeddings, labels, images, classes):
+    embeddings, labels, images, classes = map(np.asarray, (embeddings, labels, images, classes))
+    if (embeddings.ndim != 2 or 0 in embeddings.shape or embeddings.dtype.kind not in "iuf"
+            or not np.isfinite(embeddings).all()):
+        raise ValueError("Gallery embeddings must be a nonempty finite numeric matrix")
+    if (labels.shape != (len(embeddings),) or labels.dtype.kind not in "iu"
+            or images.ndim < 1 or len(images) != len(embeddings) or images.dtype.kind not in "iuf"):
+        raise ValueError("Gallery labels and images must align with embedding rows")
+    if (classes.ndim != 1 or classes.size == 0 or classes.dtype.kind not in "US"
+            or len(np.unique(classes)) != len(classes) or (labels < 0).any() or (labels >= len(classes)).any()):
+        raise ValueError("Gallery labels must reference unique classes")
+    return embeddings, labels, images, classes
+
+
 def save_gallery(path, checkpoint, *, embeddings, labels, images, classes):
+    embeddings, labels, images, classes = _validate_gallery(embeddings, labels, images, classes)
     np.savez(path, embeddings=embeddings, labels=labels, images=images,
-             classes=np.asarray(classes), checkpoint_sha256=checkpoint_fingerprint(checkpoint))
+             classes=classes, checkpoint_sha256=checkpoint_fingerprint(checkpoint))
 
 
 def load_gallery(path, checkpoint, *, expected_classes=None):
@@ -35,4 +50,4 @@ def load_gallery(path, checkpoint, *, expected_classes=None):
         classes = gallery["classes"]
         if expected_classes is not None and not np.array_equal(classes, expected_classes):
             raise ValueError("Gallery class order differs from the checkpoint")
-        return gallery["embeddings"], gallery["labels"], gallery["images"], classes
+        return _validate_gallery(gallery["embeddings"], gallery["labels"], gallery["images"], classes)
