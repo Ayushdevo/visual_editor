@@ -28,6 +28,7 @@ def _validate_gallery(embeddings, labels, images, classes):
             or images.dtype.kind not in "iuf" or not np.isfinite(images).all()):
         raise ValueError("Gallery labels and images must align with embedding rows")
     if (classes.ndim != 1 or classes.size == 0 or classes.dtype.kind not in "US"
+            or not all(name.strip() and name == name.strip() for name in classes)
             or len(np.unique(classes)) != len(classes) or (labels < 0).any() or (labels >= len(classes)).any()):
         raise ValueError("Gallery labels must reference unique classes")
     return embeddings, labels, images, classes
