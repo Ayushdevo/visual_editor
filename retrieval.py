@@ -3,6 +3,8 @@ import numpy as np
 
 class L2Index:
     def __init__(self, embeddings):
+        if np.ma.is_masked(embeddings):
+            raise ValueError("Gallery embeddings must not contain masked values")
         values = np.asarray(embeddings)
         if np.iscomplexobj(values):
             raise ValueError("Gallery embeddings must be real")
@@ -15,6 +17,8 @@ class L2Index:
             raise ValueError('Gallery embeddings must be finite')
         self.gallery.setflags(write=False)
     def distances(self, queries):
+        if np.ma.is_masked(queries):
+            raise ValueError("Query embeddings must not contain masked values")
         q = np.asarray(queries)
         if np.iscomplexobj(q):
             raise ValueError("Query embeddings must be real")
@@ -45,6 +49,8 @@ class L2Index:
             if isinstance(exclude, (tuple, list)) and any(
                     isinstance(index, (bool, np.bool_)) for index in exclude):
                 raise ValueError('exclude must contain one valid integer gallery index per query')
+            if np.ma.is_masked(exclude):
+                raise ValueError("exclude must contain one valid integer gallery index per query")
             excluded = np.asarray(exclude)
             if excluded.shape != (len(d),):
                 raise ValueError('exclude must contain one valid integer gallery index per query')
