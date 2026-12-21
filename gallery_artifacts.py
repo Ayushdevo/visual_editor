@@ -22,7 +22,8 @@ def _validate_gallery(embeddings, labels, images, classes):
             or not np.isfinite(embeddings).all()):
         raise ValueError("Gallery embeddings must be a nonempty finite numeric matrix")
     if (labels.shape != (len(embeddings),) or labels.dtype.kind not in "iu"
-            or images.ndim < 1 or len(images) != len(embeddings) or images.dtype.kind not in "iuf"):
+            or images.ndim < 2 or 0 in images.shape or len(images) != len(embeddings)
+            or images.dtype.kind not in "iuf" or not np.isfinite(images).all()):
         raise ValueError("Gallery labels and images must align with embedding rows")
     if (classes.ndim != 1 or classes.size == 0 or classes.dtype.kind not in "US"
             or len(np.unique(classes)) != len(classes) or (labels < 0).any() or (labels >= len(classes)).any()):
