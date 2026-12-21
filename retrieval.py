@@ -5,6 +5,10 @@ class L2Index:
     def __init__(self, embeddings):
         if np.ma.is_masked(embeddings):
             raise ValueError("Gallery embeddings must not contain masked values")
+        if isinstance(embeddings, (list, tuple)) and any(
+                isinstance(value, (bool, np.bool_))
+                for value in np.asarray(embeddings, dtype=object).flat):
+            raise ValueError("Gallery embeddings must be numeric, not boolean")
         values = np.asarray(embeddings)
         if np.iscomplexobj(values):
             raise ValueError("Gallery embeddings must be real")
@@ -19,6 +23,10 @@ class L2Index:
     def distances(self, queries):
         if np.ma.is_masked(queries):
             raise ValueError("Query embeddings must not contain masked values")
+        if isinstance(queries, (list, tuple)) and any(
+                isinstance(value, (bool, np.bool_))
+                for value in np.asarray(queries, dtype=object).flat):
+            raise ValueError("Query embeddings must be numeric, not boolean")
         q = np.asarray(queries)
         if np.iscomplexobj(q):
             raise ValueError("Query embeddings must be real")
