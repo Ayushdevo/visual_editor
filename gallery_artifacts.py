@@ -19,6 +19,11 @@ def checkpoint_fingerprint(path):
 def _validate_gallery(embeddings, labels, images, classes):
     if any(np.ma.is_masked(value) for value in (embeddings, labels, images, classes)):
         raise ValueError("Gallery artifacts must not contain masked values")
+    for name, values in (("embeddings", embeddings), ("labels", labels), ("images", images)):
+        if isinstance(values, (tuple, list)) and any(
+                isinstance(value, (bool, np.bool_))
+                for value in np.asarray(values, dtype=object).flat):
+            raise ValueError(f"Gallery {name} must be numeric, not boolean")
     embeddings, labels, images, classes = map(np.asarray, (embeddings, labels, images, classes))
     if (embeddings.ndim != 2 or 0 in embeddings.shape or embeddings.dtype.kind not in "iuf"
             or not np.isfinite(embeddings).all()):
