@@ -39,6 +39,10 @@ def save_gallery(path, checkpoint, *, embeddings, labels, images, classes):
     target = Path(path)
     if target.suffix != ".npz":
         target = target.with_name(target.name + ".npz")
+    checkpoint = Path(checkpoint)
+    if (target.resolve() == checkpoint.resolve()
+            or (target.exists() and checkpoint.exists() and target.samefile(checkpoint))):
+        raise ValueError("Gallery output must not overwrite its model checkpoint")
     staged = None
     try:
         with tempfile.NamedTemporaryFile(mode="wb", dir=target.parent,
