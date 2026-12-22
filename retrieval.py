@@ -20,7 +20,7 @@ class L2Index:
         if not np.isfinite(self.gallery).all():
             raise ValueError('Gallery embeddings must be finite')
         self.gallery.setflags(write=False)
-    def distances(self, queries):
+    def _prepare_queries(self, queries):
         if np.ma.is_masked(queries):
             raise ValueError("Query embeddings must not contain masked values")
         if isinstance(queries, (list, tuple)) and any(
@@ -39,20 +39,27 @@ class L2Index:
             raise ValueError('Query matrix dimension must match gallery embeddings')
         if not np.isfinite(q).all():
             raise ValueError('Query embeddings must be finite')
+        return q
+
+    def _row_distances(self, query):
         # Direct differences avoid cancellation for nearby, large-magnitude vectors.
-        # Process one query at a time to bound temporary memory by gallery size.
-        distances = np.empty((len(q), len(self.gallery)), dtype=np.float64)
+        with np.errstate(over='ignore', invalid='ignore'):
+            difference = self.gallery - query
+            result = np.einsum('ij,ij->i', difference, difference)
+        if not np.isfinite(result).all():
+            raise ValueError('Squared L2 distance exceeds floating-point range')
+        return result
+
+    def distances(self, queries):
+        q = self._prepare_queries(queries)
+        result = np.empty((len(q), len(self.gallery)), dtype=np.float64)
         for row, query in enumerate(q):
-            with np.errstate(over='ignore', invalid='ignore'):
-                difference = self.gallery - query
-                distances[row] = np.einsum('ij,ij->i', difference, difference)
-            if not np.isfinite(distances[row]).all():
-                raise ValueError('Squared L2 distance exceeds floating-point range')
-        return distances
+            result[row] = self._row_distances(query)
+        return result
     def search(self, queries, k=5, exclude=None):
         if isinstance(k, (bool, np.bool_)) or not isinstance(k, (int, np.integer)) or k < 0:
             raise ValueError('k must be a nonnegative integer')
-        d = self.distances(queries)
+        q = self._prepare_queries(queries)
         if exclude is not None:
             if isinstance(exclude, (tuple, list)) and any(
                     isinstance(index, (bool, np.bool_)) for index in exclude):
@@ -60,14 +67,21 @@ class L2Index:
             if np.ma.is_masked(exclude):
                 raise ValueError("exclude must contain one valid integer gallery index per query")
             excluded = np.asarray(exclude)
-            if excluded.shape != (len(d),):
+            if excluded.shape != (len(q),):
                 raise ValueError('exclude must contain one valid integer gallery index per query')
             if excluded.size:
                 if (excluded.dtype.kind not in 'iu' or (excluded < 0).any()
                         or (excluded >= len(self.gallery)).any()):
                     raise ValueError('exclude must contain one valid integer gallery index per query')
-                d[np.arange(len(d)), excluded] = np.inf
         available = len(self.gallery) - (exclude is not None)
-        ids = np.argsort(d,axis=1,kind='stable')[:, :min(k, available)]
-        return ids,np.take_along_axis(d,ids,axis=1)
+        width = min(k, available)
+        ids = np.empty((len(q), width), dtype=np.intp)
+        distances = np.empty((len(q), width), dtype=np.float64)
+        for row, query in enumerate(q):
+            d = self._row_distances(query)
+            if exclude is not None:
+                d[excluded[row]] = np.inf
+            ids[row] = np.argsort(d, kind='stable')[:width]
+            distances[row] = d[ids[row]]
+        return ids, distances
 
