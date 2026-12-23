@@ -81,7 +81,19 @@ class L2Index:
             d = self._row_distances(query)
             if exclude is not None:
                 d[excluded[row]] = np.inf
-            ids[row] = np.argsort(d, kind='stable')[:width]
-            distances[row] = d[ids[row]]
+            if width == 0:
+                continue
+            if width == len(d):
+                selected = np.argsort(d, kind='stable')
+            else:
+                cutoff = np.partition(d, width - 1)[width - 1]
+                # Include all strictly closer neighbors and the smallest row
+                # indices at the cutoff; partition alone does not preserve ties.
+                closer = np.flatnonzero(d < cutoff)
+                ties = np.flatnonzero(d == cutoff)[:width - len(closer)]
+                selected = np.concatenate((closer, ties))
+                selected = selected[np.lexsort((selected, d[selected]))]
+            ids[row] = selected
+            distances[row] = d[selected]
         return ids, distances
 
