@@ -24,6 +24,8 @@ def _validate_gallery(embeddings, labels, images, classes):
                 isinstance(value, (bool, np.bool_))
                 for value in np.asarray(values, dtype=object).flat):
             raise ValueError(f"Gallery {name} must be numeric, not boolean")
+    if isinstance(classes, (tuple, list)) and not all(isinstance(name, str) for name in classes):
+        raise ValueError("Gallery classes must be strings")
     embeddings, labels, images, classes = map(np.asarray, (embeddings, labels, images, classes))
     if (embeddings.ndim != 2 or 0 in embeddings.shape or embeddings.dtype.kind not in "iuf"
             or not np.isfinite(embeddings).all()):
@@ -32,7 +34,7 @@ def _validate_gallery(embeddings, labels, images, classes):
             or images.ndim < 2 or 0 in images.shape or len(images) != len(embeddings)
             or images.dtype.kind not in "iuf" or not np.isfinite(images).all()):
         raise ValueError("Gallery labels and images must align with embedding rows")
-    if (classes.ndim != 1 or classes.size == 0 or classes.dtype.kind not in "US"
+    if (classes.ndim != 1 or classes.size == 0 or classes.dtype.kind != "U"
             or not all(name.strip() and name == name.strip() for name in classes)
             or len(np.unique(classes)) != len(classes) or (labels < 0).any() or (labels >= len(classes)).any()):
         raise ValueError("Gallery labels must reference unique classes")
@@ -75,6 +77,10 @@ def load_gallery(path, checkpoint, *, expected_classes=None):
                 stacklevel=2,
             )
         classes = gallery["classes"]
-        if expected_classes is not None and not np.array_equal(classes, expected_classes):
-            raise ValueError("Gallery class order differs from the checkpoint")
+        if expected_classes is not None:
+            if np.ma.is_masked(expected_classes) or (isinstance(expected_classes, (list, tuple))
+                    and not all(isinstance(name, str) for name in expected_classes)):
+                raise ValueError("Checkpoint classes must be unmasked strings")
+            if not np.array_equal(classes, expected_classes):
+                raise ValueError("Gallery class order differs from the checkpoint")
         return _validate_gallery(gallery["embeddings"], gallery["labels"], gallery["images"], classes)
