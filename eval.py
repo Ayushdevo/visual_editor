@@ -1,11 +1,14 @@
 """Leave-one-out Recall@K, full-ranking mAP, and fixed validation triplets."""
+import argparse
+import json
+
 import numpy as np
-import torch
-from torch.utils.data import DataLoader
 from retrieval import L2Index
 
-@torch.no_grad()
+
 def embed(model, dataset, device, batch_size=256):
+    import torch
+    from torch.utils.data import DataLoader
     if (isinstance(batch_size, (bool, np.bool_))
             or not isinstance(batch_size, (int, np.integer)) or batch_size < 1):
         raise ValueError('batch_size must be a positive integer')
@@ -16,9 +19,10 @@ def embed(model, dataset, device, batch_size=256):
     try:
         model.eval()
         zs,ys = [],[]
-        for x,y in DataLoader(dataset,batch_size=batch_size,shuffle=False):
-            zs.append(model(x.to(device)).cpu().numpy())
-            ys.append(y.numpy())
+        with torch.no_grad():
+            for x,y in DataLoader(dataset,batch_size=batch_size,shuffle=False):
+                zs.append(model(x.to(device)).cpu().numpy())
+                ys.append(y.numpy())
         return np.concatenate(zs),np.concatenate(ys)
     finally:
         model.train(was_training)
@@ -80,4 +84,27 @@ def triplet_accuracy(z,y,seed=42):
     if not np.isfinite(dp).all() or not np.isfinite(dn).all():
         raise ValueError('Squared L2 distance exceeds floating-point range')
     return float((dp<dn).mean())
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Evaluate saved embeddings and labels from a trusted NPZ; no model or PyTorch required")
+    parser.add_argument("npz", help="Archive with numeric embeddings and aligned labels arrays")
+    parser.add_argument("--chunk", type=int, default=128)
+    args = parser.parse_args(argv)
+    try:
+        archive = np.load(args.npz, allow_pickle=False)
+        if not isinstance(archive, np.lib.npyio.NpzFile):
+            raise ValueError("Expected an NPZ archive")
+        with archive:
+            if not {"embeddings", "labels"} <= set(archive.files):
+                raise ValueError("Archive must include embeddings and labels")
+            report = evaluate(archive["embeddings"], archive["labels"], chunk=args.chunk)
+    except (OSError, ValueError, KeyError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(report, allow_nan=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 
