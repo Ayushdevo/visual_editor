@@ -36,7 +36,7 @@ def main(argv=()):
                        check=True, cwd=project)
     rows = []
     for name,_ in jobs:
-        r = json.loads((output_root / name / 'results.json').read_text())
+        r = json.loads((output_root / name / 'results.json').read_text(encoding='utf-8'))
         c = r['config']
         rows.append({'run':name,'lr':c['lr'],'batch_size':r['batch_size'],'margin':c['margin'],
                      'dim':c['dim'],'mining':c['mining'],'optimizer':c['optimizer'],
