@@ -1,9 +1,10 @@
 """Own Euclidean triplet objective and in-batch mining; no library losses."""
 import math
+from numbers import Real
 import torch
 
 def triplet_loss(z, labels, margin=0.3, mining='hard'):
-    if not math.isfinite(margin) or margin < 0:
+    if isinstance(margin, bool) or not isinstance(margin, Real) or not math.isfinite(margin) or margin < 0:
         raise ValueError('margin must be finite and nonnegative')
     if mining not in {'hard', 'random'}:
         raise ValueError('mining must be hard or random')
@@ -13,7 +14,7 @@ def triplet_loss(z, labels, margin=0.3, mining='hard'):
         raise ValueError('Embeddings must be finite floating-point values')
     if labels.device != z.device:
         raise ValueError('Embeddings and labels must use the same device')
-    if labels.is_complex() or not torch.isfinite(labels).all():
+    if labels.dtype == torch.bool or labels.is_complex() or not torch.isfinite(labels).all():
         raise ValueError('Labels must be finite real values')
     # Explicit differences keep the diagonal at exactly zero.
     d = ((z[:, None] - z[None, :]).square().sum(-1) + 1e-12).sqrt()
